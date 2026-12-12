@@ -1,0 +1,33 @@
+workflows:
+  android-debug:
+    name: AGRO NUSANTARA - APK Debug
+    instance_type: linux_x2
+    max_build_duration: 40
+    environment:
+      flutter: stable
+      java: 17
+    scripts:
+      - name: Tampilkan versi Flutter
+        script: flutter --version
+      - name: Cadangan - buat folder android jika tidak ada
+        script: |
+          if [ ! -d android ]; then
+            echo "Folder android tidak ada, dibuat otomatis oleh Flutter."
+            mkdir -p /tmp/bk && cp -r lib test pubspec.yaml analysis_options.yaml /tmp/bk/
+            flutter create --platforms=android --project-name agro_nusantara --org id.agronusantara .
+            rm -rf lib test && cp -r /tmp/bk/lib /tmp/bk/test . && cp /tmp/bk/pubspec.yaml /tmp/bk/analysis_options.yaml .
+          fi
+      - name: Siapkan Gradle Wrapper (izin executable)
+        script: |
+          ls -l android/gradlew android/gradle/wrapper/
+          chmod +x android/gradlew
+      - name: Ambil paket
+        script: flutter pub get
+      - name: Periksa kode
+        script: flutter analyze --no-fatal-infos
+      - name: Jalankan tes
+        script: flutter test
+      - name: Bangun APK debug
+        script: flutter build apk --debug
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
